@@ -79,7 +79,7 @@ const LINUX_PARTS: HostToolsPartDef[] = [
   { id: 'ninja', label: 'Ninja', provider: 'download', versionKey: 'ninja', targetKey: 'ninja', row: true, selectable: true,
     probe: { artifact: 'tools/ninja/ninja' } },
   { id: 'system', label: 'System packages', provider: 'distro packages', sudo: true, availableText: 'distro',
-    detail: 'git, gperf, dtc, gcc, make, ccache, dfu-util, wget, xz, file, SDL2, hidapi, libmagic, unzip, python3 support packages',
+    detail: 'git, gperf, dtc, gcc, make, ccache, dfu-util, wget, xz, file, SDL2, hidapi, libftdi, libmagic, unzip, python3 support packages',
     row: true, selectable: true,
     probe: { versionKeysAllOf: ['git', 'gperf', 'dtc'] } },
   { id: 'python', label: 'Python', versionKey: 'python', targetKey: 'python_portable', row: false, selectable: true,

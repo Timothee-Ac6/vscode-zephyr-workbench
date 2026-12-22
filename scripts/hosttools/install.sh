@@ -274,6 +274,7 @@ MINIMUM_PACKAGES=(
     "libmagic / libmagic1"
     "unzip"
     "hidapi (hidraw and libusb backends)"
+    "libftdi1"
 )
 
 pr_minimum_packages_note() {
@@ -1647,6 +1648,7 @@ step_system() {
         pr_minimum_packages_note
         return 1
     fi
+    # hidapi and libftdi1 are for OpenOCD Zephyr, which does not start without them.
     case "$family" in
     debian)
         if [[ "$ID" == "ubuntu" ]]; then
@@ -1672,7 +1674,7 @@ step_system() {
             git cmake ninja-build gperf ccache dfu-util device-tree-compiler wget \
             python3-dev python3-venv python3-pip python3-setuptools python3-tk python3-wheel \
             xz-utils file make gcc "${multilib_packages[@]}" libsdl2-dev libmagic1 unzip \
-            libhidapi-hidraw0 libhidapi-libusb0 \
+            libhidapi-hidraw0 libhidapi-libusb0 libftdi1-2 \
             || return 1
         ;;
     fedora)
@@ -1686,7 +1688,7 @@ step_system() {
         # Fedora lacks (zephyrproject-rtos/zephyr#120675).
         resilient_batch_install dnf_install \
             cmake ninja-build gperf ccache dfu-util dtc wget which python3-pip python3-tkinter \
-            xz file python3-devel SDL2-devel libusb1-devel gawk \
+            xz file python3-devel SDL2-devel libusb1-devel gawk hidapi libftdi \
             || return 1
         ;;
     clear-linux)
@@ -1701,7 +1703,7 @@ step_system() {
         # pip needs to build the Python packages without a wheel.
         resilient_batch_install pacman_install \
             base-devel git cmake ninja gperf ccache dfu-util dtc wget python-pip python-setuptools \
-            python-wheel tk xz file make which \
+            python-wheel tk xz file make which hidapi libftdi \
             || return 1
         ;;
     *)
