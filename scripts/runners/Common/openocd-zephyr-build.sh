@@ -13,7 +13,17 @@
 # Each contains a top-level "openocd/" folder.
 #
 # Usage:
-#   ./build-openocd.sh [linux|windows|mac|all]
+#   ./openocd-zephyr-build.sh [linux|windows|mac|all] [commit]
+#
+# [commit] is a commit or tag of the OpenOCD repository, the newest commit when
+# left out. To add an architecture to a version already released, build its
+# commit: the version of openocd-zephyr in debug-tools.yml ends with it (-g...).
+#
+# A Linux package is for the architecture of the machine that builds it. Build
+# it on the oldest distribution to support: a package built with a newer glibc
+# may not start on an older one. For example, on an arm64 machine:
+#   docker run --rm -v "$PWD:/build" -w /build ubuntu:20.04 bash -c \
+#     'apt-get update && apt-get install -y sudo && ./openocd-zephyr-build.sh linux <commit>'
 #
 # Recommended hosts:
 #   - Linux: Ubuntu 20.04 or newer
@@ -22,6 +32,7 @@
 set -euo pipefail
 
 TARGET="${1:-all}"
+OPENOCD_REF="${2:-origin/HEAD}"
 
 # --- Paths and constants ---
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,7 +62,8 @@ if [[ "$OS_NAME" == "Linux" ]]; then
   echo ">>> Installing Linux dependencies..."
   if command -v apt-get >/dev/null 2>&1; then
     sudo apt-get update -y
-    sudo apt-get install -y \
+    # Some packages (tzdata) stop a first install to ask a question.
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y \
       git build-essential autoconf automake libtool pkg-config gettext texinfo cmake \
       libusb-1.0-0-dev libhidapi-dev libftdi1-dev \
       mingw-w64 mingw-w64-tools mingw-w64-x86-64-dev p7zip-full wget
@@ -74,15 +86,13 @@ fi
 # === Clone or update OpenOCD source ===
 if [[ ! -d "${REPO_DIR}" ]]; then
   echo ">>> Cloning Zephyr OpenOCD..."
-  git clone --recurse-submodules "${REPO_URL}" "${REPO_DIR}"
+  git clone "${REPO_URL}" "${REPO_DIR}"
 else
   echo ">>> Updating Zephyr OpenOCD..."
-  cd "${REPO_DIR}"
-  git fetch --all
-  git pull --recurse-submodules
-  git submodule update --init --recursive
-  cd "${SCRIPT_DIR}"
+  git -C "${REPO_DIR}" fetch --all --tags
 fi
+git -C "${REPO_DIR}" checkout --detach "${OPENOCD_REF}"
+git -C "${REPO_DIR}" submodule update --init --recursive
 
 # === Detect version ===
 detect_version() {
@@ -108,7 +118,7 @@ package_output() {
   local target="$1"
   local src_dir="$2"
   case "$target" in
-    linux)   os="linux";  arch="x86_64";  ext="tar.xz";;
+    linux)   os="linux";  arch="$(uname -m)"; ext="tar.xz";;
     windows) os="win32";  arch="x86_64";  ext="7z";;
     mac)     os="darwin"; arch="$(uname -m)"; ext="tar.xz";;
   esac
@@ -248,6 +258,8 @@ build_mac() {
 
 # === Run builds ===
 for t in "${TARGETS[@]}"; do
+  # The folders of an earlier run may hold another commit.
+  rm -rf "${BUILD_DIR:?}/${t}" "${INSTALL_DIR:?}/${t}"
   case "$t" in
     linux) build_linux ;;
     windows) build_windows ;;
